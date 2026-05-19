@@ -14,6 +14,8 @@ import coil.load
 class CurrencyAdapter : ListAdapter<CurrencyInfo, CurrencyAdapter.VH>(DIFF) {
 
     companion object {
+        private val NEUTRAL_COLOR = Color.parseColor("#9AA0A6")
+
         private val DIFF = object : DiffUtil.ItemCallback<CurrencyInfo>() {
             override fun areItemsTheSame(oldItem: CurrencyInfo, newItem: CurrencyInfo) =
                 oldItem.id == newItem.id
@@ -47,8 +49,11 @@ class CurrencyAdapter : ListAdapter<CurrencyInfo, CurrencyAdapter.VH>(DIFF) {
 
         val sign = if (item.changePercent > 0) "+" else ""
         holder.change.text = "$sign${item.changePercentText}%"
-        holder.change.setTextColor(item.changeColor ?: Color.parseColor("#9AA0A6"))
+        holder.change.setTextColor(item.changeColor ?: NEUTRAL_COLOR)
 
-        holder.coinIcon.load(item.iconUrl)
+        if (holder.coinIcon.tag != item.iconUrl) {
+            holder.coinIcon.tag = item.iconUrl
+            holder.coinIcon.load(item.iconUrl)
+        }
     }
 }
