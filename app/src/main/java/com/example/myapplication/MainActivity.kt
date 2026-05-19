@@ -27,7 +27,11 @@ import kotlin.random.Random
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.text.DecimalFormat
 import kotlin.properties.ReadOnlyProperty
+
+private val PRICE_FORMAT = ThreadLocal.withInitial { DecimalFormat("0.00") }
+private fun fmt2(d: Double): String = PRICE_FORMAT.get().format(d)
 
 data class MarketPrice(
     val high24: String,
@@ -195,9 +199,9 @@ data class CurrencyInfo(
                     representationName = static_.representationName,
                     usdtVolume = static_.usdtVolume.toDoubleOrNull() ?: 0.0,
                     changePercent = changePercent,
-                    usdtPriceText = "%.2f".format(usdtPrice),
-                    irtPriceText = "%.2f".format(irtPrice),
-                    changePercentText = "%.2f".format(changePercent),
+                    usdtPriceText = fmt2(usdtPrice),
+                    irtPriceText = fmt2(irtPrice),
+                    changePercentText = fmt2(changePercent),
                     changeColor = changeColor,
                     iconUrl = "https://cdn.tabdeal.org/coin-icons/png/$symbol-icon-48.png",
                 )
@@ -271,10 +275,12 @@ class CurrencyViewModel : ViewModel() {
                 delay(500)
                 val current = (_currencies.value as? UiState.Success)?.data ?: continue
                 val updated = withContext(Dispatchers.Default) {
-                    val jitterIndices = current.indices
-                        .shuffled()
-                        .take((current.size * 0.25).toInt())
-                        .toHashSet()
+                    val size = current.size
+                    val target = (size * 0.25).toInt()
+                    val jitterIndices = HashSet<Int>(target * 2)
+                    while (jitterIndices.size < target) {
+                        jitterIndices.add(Random.nextInt(size))
+                    }
                     current.mapIndexed { i, info ->
                         if (i in jitterIndices) jitter(info) else info
                     }.sortedByDescending { it.usdtVolume }
@@ -298,9 +304,9 @@ class CurrencyViewModel : ViewModel() {
         return info.copy(
             usdtVolume = newVolume,
             changePercent = newChangePercent,
-            usdtPriceText = "%.2f".format(newUsdtPrice),
-            irtPriceText = "%.2f".format(newIrtPrice),
-            changePercentText = "%.2f".format(newChangePercent),
+            usdtPriceText = fmt2(newUsdtPrice),
+            irtPriceText = fmt2(newIrtPrice),
+            changePercentText = fmt2(newChangePercent),
             changeColor = newColor,
         )
     }
